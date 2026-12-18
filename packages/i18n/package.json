@@ -1,0 +1,9 @@
+{
+  "name": "@lunatici/i18n",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "verify": "node ../../tools/task.mjs lint-lines"
+  }
+}

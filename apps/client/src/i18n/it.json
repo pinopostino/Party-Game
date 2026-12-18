@@ -1,0 +1,17 @@
+{
+  "game.title": "LUNATICI",
+  "game.subtitle": "Festa al Luna Park",
+  "zoo.heading": "Lo zoo è scappato!",
+  "zoo.hint": "Tocca un animale per farlo saltare. Trascina per girare la telecamera.",
+  "anim.idle": "Fermo",
+  "anim.walk": "Parata",
+  "anim.jump": "Salto",
+  "anim.land": "Atterraggio",
+  "anim.hit": "Colpito",
+  "anim.win": "Vittoria",
+  "anim.lose": "Sconfitta",
+  "anim.sleep": "Pennichella",
+  "anim.signature": "Mossa speciale",
+  "zoo.variant": "Colore",
+  "zoo.enclosure": "Recinto {n}"
+}

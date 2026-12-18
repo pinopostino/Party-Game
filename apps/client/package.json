@@ -1,0 +1,23 @@
+{
+  "name": "@lunatici/client",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview --host",
+    "typecheck": "tsc -p tsconfig.json",
+    "verify": "tsc -p tsconfig.json && vite build"
+  },
+  "dependencies": {
+    "@lunatici/art": "workspace:*",
+    "@lunatici/shared": "workspace:*",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.187.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.4"
+  }
+}

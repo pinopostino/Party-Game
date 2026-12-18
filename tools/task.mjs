@@ -9,6 +9,7 @@
  *   node tools/task.mjs finish                       (inside your worktree) check paths, verify, merge into main
  *   node tools/task.mjs block "reason"               (inside your worktree) give up, explain why
  *   node tools/task.mjs release                      (inside your worktree) drop the claim, nothing merged
+ *   node tools/task.mjs cleanup                      (in the main clone) delete finished worktrees, pull main
  *   node tools/task.mjs lint-cards                   validate every card file
  *   node tools/task.mjs lint-lines                   validate packages/i18n/src/lines/*.it.json
  *
@@ -17,7 +18,7 @@
  * can never hold the same card. Repeatable cards use card/<ID>/<agent>-<time> and never collide.
  */
 import { execSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -339,8 +340,9 @@ function cmdFinish() {
   say(`
 ✔ ${id} merged into main.
 
-  Clean up:  cd "${MAIN_REPO}" && git worktree remove "${REPO}"
-  Then take the next card:  node tools/task.mjs next --tier ${meta.tier} --agent <your-name>
+  Next:  cd "${MAIN_REPO}"
+         node tools/task.mjs cleanup
+         node tools/task.mjs next --tier ${meta.tier} --agent <your-name>
 `);
 }
 
@@ -380,7 +382,29 @@ function cmdBlock() {
 function cmdRelease() {
   const { id, branch } = currentCard();
   tryRun(`git push origin --delete "${branch}"`, { cwd: REPO });
-  say(`\n✔ Released ${id}. Now run:  cd "${MAIN_REPO}" && git worktree remove --force "${REPO}" && git branch -D "${branch}"\n`);
+  say(`\n✔ Released ${id}. Now run:  cd "${MAIN_REPO}" && node tools/task.mjs cleanup\n`);
+}
+
+/** Removes every local card worktree whose branch is gone from origin (finished/released), then pulls main. */
+function cmdCleanup() {
+  if (resolve(REPO) !== resolve(MAIN_REPO)) die(`run cleanup from the main clone: cd "${MAIN_REPO}"`);
+  tryRun('git fetch origin --prune', { cwd: MAIN_REPO });
+  const alive = remoteBranches();
+  const list = tryRun('git worktree list --porcelain', { cwd: MAIN_REPO }).out.split(/\r?\n\r?\n/);
+  let removed = 0;
+  for (const block of list) {
+    const wt = /^worktree (.+)$/m.exec(block)?.[1];
+    const br = /^branch refs\/heads\/(.+)$/m.exec(block)?.[1];
+    if (!wt || !br || !br.startsWith('card/') || alive.has(br)) continue;
+    tryRun(`git worktree remove --force "${wt}"`, { cwd: MAIN_REPO });
+    if (existsSync(wt)) rmSync(wt, { recursive: true, force: true, maxRetries: 3 });
+    tryRun(`git branch -D "${br}"`, { cwd: MAIN_REPO });
+    say(`  removed ${wt}`);
+    removed++;
+  }
+  tryRun('git worktree prune', { cwd: MAIN_REPO });
+  tryRun(`git pull --ff-only origin ${MAIN}`, { cwd: MAIN_REPO });
+  say(`✔ cleanup done (${removed} worktree${removed === 1 ? '' : 's'} removed, main updated)`);
 }
 
 // ---------------------------------------------------------------- linters
@@ -462,12 +486,13 @@ const commands = {
   finish: cmdFinish,
   block: cmdBlock,
   release: cmdRelease,
+  cleanup: cmdCleanup,
   'lint-cards': cmdLintCards,
   'lint-lines': cmdLintLines,
 };
 const cmd = process.argv[2];
 if (!commands[cmd]) {
-  say(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(2, 16).map((l) => l.replace(/^ \* ?/, '')).join('\n'));
+  say(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(2, 17).map((l) => l.replace(/^ \* ?/, '')).join('\n'));
   process.exit(cmd ? 1 : 0);
 }
 commands[cmd]();

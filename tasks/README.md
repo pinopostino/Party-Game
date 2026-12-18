@@ -17,9 +17,9 @@ node tools/task.mjs next --tier C --agent deepseek     # claims a card, makes ..
 cd ../Party-Game-wt/<ID>                                # the path printed by the command
 # read the card in tasks/open/<ID>.md, then its "Read first" files; do the work
 node tools/task.mjs finish                              # path check -> verify -> squash -> rebase -> push to main
-cd ../../Party-Game && git worktree remove ../Party-Game-wt/<ID>
+cd ../../Party-Game && node tools/task.mjs cleanup     # removes finished worktrees, pulls main
 ```
-Other commands: `list [--tier X]`, `claim <ID> --agent NAME`, `block "reason"`, `release`, `lint-cards`, `lint-lines`.
+Other commands: `list [--tier X]`, `claim <ID> --agent NAME`, `block "reason"`, `release`, `cleanup`, `lint-cards`, `lint-lines`.
 
 ## 3. Hard rules
 1. **Only edit files matching your card's `write:` globs.** `finish` refuses anything else.
